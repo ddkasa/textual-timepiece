@@ -14,7 +14,7 @@ from typing import TypeAlias
 from typing import TypeVar
 
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 from whenever import Time
 from whenever import TimeDelta
 
@@ -145,7 +145,7 @@ def round_time(time: DateTime, multiple: int) -> Time:
 
 def iterate_timespan(
     start: Date,
-    increment: DateDelta,
+    increment: ItemizedDateDelta,
     total: int,
 ) -> Iterator[Date]:
     for _ in range(total):

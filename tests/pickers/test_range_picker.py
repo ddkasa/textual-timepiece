@@ -1,7 +1,7 @@
 from functools import partial
 
 import pytest
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 from whenever import Time
 from whenever import TimeDelta
 from whenever import days
@@ -60,19 +60,19 @@ def test_mini_date_range_dialog(
 
 @pytest.mark.unit
 async def test_date_range_lock(create_app, freeze_time):
-    date_range_app = create_app(DateRangePicker(date_range=DateDelta(days=5)))
+    date_range_app = create_app(DateRangePicker(date_range=ItemizedDateDelta(days=5)))
 
     async with date_range_app.run_test() as pilot:
         date_range_app.action_focus_next()
         date_range_app.widget.query_one("#target-default-start").press()
         await pilot.pause()
-        assert date_range_app.widget.end_date == freeze_time + DateDelta(
+        assert date_range_app.widget.end_date == freeze_time + ItemizedDateDelta(
             days=5
         )
 
         date_range_app.widget.end_date += days(5)
         await pilot.pause()
-        assert date_range_app.widget.start_date == freeze_time + DateDelta(
+        assert date_range_app.widget.start_date == freeze_time + ItemizedDateDelta(
             days=5
         )
 
@@ -172,7 +172,7 @@ async def test_dt_dur_range_lock(create_app, freeze_time):
         await pilot.pause()
         assert (
             datetime_dur_range_app.widget.end_date
-            == freeze_time + DateDelta(days=2)
+            == freeze_time + ItemizedDateDelta(days=2)
         )
 
 

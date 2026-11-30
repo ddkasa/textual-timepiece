@@ -27,7 +27,7 @@ from textual.strip import Strip
 from textual.widgets import Button
 from textual.widgets import Input
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 
 from textual_timepiece._extra import BaseMessage
 from textual_timepiece._extra import TargetButton
@@ -231,7 +231,7 @@ class DateSelect(BaseOverlayWidget):
     date = reactive[Date | None](None, init=False)
     """Start date. Bound to base dialog if using with a prebuilt picker."""
 
-    date_range = var[DateDelta | None](None, init=False)
+    date_range = var[ItemizedDateDelta | None](None, init=False)
     """Constant date range in between the start and end dates."""
 
     end_date = reactive[Date | None](None, init=False)
@@ -272,7 +272,7 @@ class DateSelect(BaseOverlayWidget):
         is_range: bool = False,
         disabled: bool = False,
         select_on_focus: bool = True,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
     ) -> None:
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
         self._is_range = is_range or bool(end) or bool(date_range)
@@ -299,13 +299,13 @@ class DateSelect(BaseOverlayWidget):
 
     def _validate_date_range(
         self,
-        date_range: DateDelta | None,
-    ) -> DateDelta | None:
+        date_range: ItemizedDateDelta | None,
+    ) -> ItemizedDateDelta | None:
         if date_range is None:
             return None
         return abs(date_range)
 
-    def _watch_date_range(self, new: DateDelta | None) -> None:
+    def _watch_date_range(self, new: ItemizedDateDelta | None) -> None:
         if new is None:
             return
         self._is_range = True
@@ -761,7 +761,7 @@ class EndDateSelect(DateSelect):
         *,
         disabled: bool = False,
         select_on_focus: bool = True,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
     ) -> None:
         super().__init__(
             start=start,
@@ -811,7 +811,7 @@ class DateOverlay(BaseOverlay):
         id: str | None = None,
         classes: str | None = None,
         *,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
         disabled: bool = False,
     ) -> None:
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
@@ -991,7 +991,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
 
         >>> yield DatePicker(
         >>>     Date.today_in_system_tz(),
-        >>>     date_range=DateDelta(days=5),
+        >>>     date_range=ItemizedDateDelta(days=5),
         >>> )
     """
 
@@ -1022,7 +1022,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         id: str | None = None,
         classes: str | None = None,
         *,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
         disabled: bool = False,
         validator: DateValidator | None = None,
         tooltip: str | None = None,

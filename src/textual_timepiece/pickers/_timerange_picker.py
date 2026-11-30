@@ -20,7 +20,7 @@ from textual.reactive import var
 from textual.widgets import Button
 from textual.widgets import Static
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 from whenever import PlainDateTime
 from whenever import Time
 from whenever import TimeDelta
@@ -163,7 +163,7 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
         id: str | None = None,
         classes: str | None = None,
         *,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
         disabled: bool = False,
         tooltip: str | None = None,
     ) -> None:
