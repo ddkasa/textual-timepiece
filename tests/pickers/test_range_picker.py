@@ -1,10 +1,11 @@
+from __future__ import annotations
+
 from functools import partial
 
 import pytest
 from whenever import ItemizedDateDelta
 from whenever import Time
 from whenever import TimeDelta
-from whenever import days
 
 from textual_timepiece._extra import LockButton
 from textual_timepiece.pickers import DateRangePicker
@@ -70,7 +71,7 @@ async def test_date_range_lock(create_app, freeze_time):
             days=5
         )
 
-        date_range_app.widget.end_date += days(5)
+        date_range_app.widget.end_date += ItemizedDateDelta(days=5)
         await pilot.pause()
         assert date_range_app.widget.start_date == freeze_time + ItemizedDateDelta(
             days=5

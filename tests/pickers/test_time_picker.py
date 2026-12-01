@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from whenever import Time
 from whenever import TimeDelta

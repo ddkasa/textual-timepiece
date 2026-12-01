@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from rich.segment import Segment
 from textual.geometry import Offset
