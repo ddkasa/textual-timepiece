@@ -20,6 +20,7 @@ from textual.validation import Validator
 from textual.widgets import Button
 from textual.widgets import Input
 from textual.widgets import Rule
+from whenever import SYSTEM_TZ
 from whenever import Time
 from whenever import TimeDelta
 from whenever import ZonedDateTime
@@ -358,7 +359,7 @@ class DurationInput(AbstractInput[TimeDelta]):
     def _watch_duration(self, duration: TimeDelta | None) -> None:
         with self.prevent(Input.Changed), suppress(ValueError):
             if isinstance(duration, TimeDelta):
-                self.value = format_seconds(int(duration.in_seconds()))
+                self.value = format_seconds(int(duration.total("seconds")))
             else:
                 self.value = ""
 
@@ -446,12 +447,12 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
 
     def _on_mount(self, event: Mount) -> None:
         self.query_exactly_one("#target-default", Button).disabled = (
-            self.duration is None or self.duration.in_seconds() == 0
+            self.duration is None or self.duration.total("seconds") == 0
         )
 
     def _watch_duration(self, delta: TimeDelta) -> None:
         self.query_exactly_one("#target-default", Button).disabled = (
-            delta is None or delta.in_seconds() == 0
+            delta is None or delta.total("seconds") == 0
         )
         self.post_message(self.Changed(self, delta))
 
@@ -461,7 +462,8 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
         if self.duration is None:
             return
         seconds = (
-            round(self.duration.in_seconds() / message.value) * message.value
+            round(self.duration.total("seconds") / message.value)
+            * message.value
         )
         self.duration = TimeDelta(seconds=seconds)
 
@@ -678,4 +680,4 @@ class TimePicker(BasePicker[TimeInput, Time, TimeOverlay]):
 
     def to_default(self) -> None:
         """Reset time to the local current time."""
-        self.time = ZonedDateTime.now_in_system_tz().time()
+        self.time = ZonedDateTime.now(SYSTEM_TZ).time()

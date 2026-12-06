@@ -26,6 +26,7 @@ from textual.reactive import var
 from textual.strip import Strip
 from textual.widgets import Button
 from textual.widgets import Input
+from whenever import SYSTEM_TZ
 from whenever import Date
 from whenever import ItemizedDateDelta
 
@@ -243,7 +244,7 @@ class DateSelect(BaseOverlayWidget):
     scope = var[DateScope](DateScope.MONTH)
     """Scope of the current date picker view."""
 
-    loc = reactive[Date](Date.today_in_system_tz, init=False)
+    loc = reactive[Date](Date.today(SYSTEM_TZ), init=False)
     """Current location of the date picker for navigation."""
 
     data = reactive[DisplayData](list, init=False, layout=True)
@@ -482,7 +483,7 @@ class DateSelect(BaseOverlayWidget):
 
     def _set_current_scope(self) -> None:
         self.scope = DateScope.MONTH
-        self.loc = self.date or self.end_date or Date.today_in_system_tz()
+        self.loc = self.date or self.end_date or Date.today(SYSTEM_TZ)
 
     def _crement_scope(self, value: int) -> None:
         with suppress(ValueError):  # NOTE: Preventing out of range values.
@@ -906,7 +907,7 @@ class DateInput(AbstractInput[Date]):
         # FIX: probably should prevent date changes
         with self.prevent(Input.Changed):
             self.value = (
-                new.py_date().strftime(self.DATE_FORMAT) if new else ""
+                new.to_stdlib().strftime(self.DATE_FORMAT) if new else ""
             )
         self.post_message(self.Updated(self, new))
 
@@ -918,7 +919,7 @@ class DateInput(AbstractInput[Date]):
         """Adjust date with an offset depending on the text cursor position."""
         try:
             if self.date is None:
-                self.date = Date.today_in_system_tz()
+                self.date = Date.today(SYSTEM_TZ)
             elif self._is_year_pos():
                 self.date = self.date.add(years=offset)
             elif self._is_month_pos():
@@ -942,9 +943,7 @@ class DateInput(AbstractInput[Date]):
     def convert(self) -> Date | None:
         # NOTE: Pydate instead as I want to keep it open to standard formats.
         try:
-            return Date.from_py_date(
-                datetime.strptime(self.value, self.DATE_FORMAT).date()
-            )
+            return Date(datetime.strptime(self.value, self.DATE_FORMAT).date())
         except ValueError:
             return None
 
@@ -990,7 +989,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         >>> yield DatePicker(validator=limit_dates)
 
         >>> yield DatePicker(
-        >>>     Date.today_in_system_tz(),
+        >>>     Date.today(SYSTEM_TZ),
         >>>     date_range=ItemizedDateDelta(days=5),
         >>> )
     """
@@ -1048,7 +1047,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         self, action: str, parameters: tuple[object, ...]
     ) -> bool | None:
         if action == "target_today":
-            return self.date != Date.today_in_system_tz()
+            return self.date != Date.today(SYSTEM_TZ)
         return True
 
     def compose(self) -> ComposeResult:
@@ -1057,7 +1056,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
 
             yield TargetButton(
                 id="target-default",
-                disabled=self.date == Date.today_in_system_tz(),
+                disabled=self.date == Date.today(SYSTEM_TZ),
                 tooltip="Set the date to today.",
             )
             yield self._compose_expand_button()
@@ -1077,7 +1076,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
 
     def _watch_date(self, new: Date) -> None:
         self.query_exactly_one("#target-default", Button).disabled = (
-            new == Date.today_in_system_tz()
+            new == Date.today(SYSTEM_TZ)
         )
         self.post_message(self.Changed(self, new))
 
@@ -1094,4 +1093,4 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
     def to_default(self) -> None:
         """Reset the date to today."""
         self.overlay.date_select.scope = DateScope.MONTH
-        self.date = Date.today_in_system_tz()
+        self.date = Date.today(SYSTEM_TZ)

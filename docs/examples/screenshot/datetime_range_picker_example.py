@@ -6,8 +6,8 @@ from whenever import ZonedDateTime
 class DateTimeRangePickerApp(App[None]):
     
     def compose(self) -> ComposeResult:
-        now = ZonedDateTime.now_in_system_tz().to_plain()
-        yield (dp := DateTimeRangePicker(now, now.add(hours=14, ignore_dst=True)))
+        now = ZonedDateTime.now(SYSTEM_TZ).to_plain()
+        yield (dp := DateTimeRangePicker(now, now.add(hours=14, naive_arithmetic_ok=True)))
         dp.set_reactive(DateTimeRangePicker.expanded, True)
 
 

@@ -45,8 +45,9 @@ from textual.validation import Integer
 from textual.widgets import Button
 from textual.widgets import Input
 from textual.widgets import MaskedInput
+from whenever import SYSTEM_TZ
 from whenever import Date
-from whenever import days
+from whenever import ItemizedDateDelta
 
 from textual_timepiece._extra import BaseMessage
 
@@ -80,7 +81,7 @@ class HeatmapCursor(NamedTuple):
             year += 1
 
         try:
-            return Date.from_py_date(
+            return Date(
                 date.fromisocalendar(
                     year, week, 1 if self.is_week else self.day
                 )
@@ -101,7 +102,7 @@ class HeatmapCursor(NamedTuple):
             if self.is_month:
                 if (cursor_date := self.to_date(year)) is None:
                     return self
-                iso = cursor_date.py_date()
+                iso = cursor_date.to_stdlib()
             else:
                 iso = date.fromisocalendar(year, min(week + 1, 52), 1)
 
@@ -298,7 +299,7 @@ class ActivityHeatmap(ScrollView, BaseWidget, can_focus=True):
     data = reactive[list[list[float]]](list, init=False, layout=True)
     """Two dimensional data that should be normalized between 0 and 1."""
 
-    year = var[int](lambda: Date.today_in_system_tz().year, init=False)
+    year = var[int](lambda: Date.today(SYSTEM_TZ).year, init=False)
     """Current year for calculating dates."""
 
     values = var[ActivityData](lambda: defaultdict(lambda: 0), init=False)
@@ -696,17 +697,17 @@ class ActivityHeatmap(ScrollView, BaseWidget, can_focus=True):
     def sum_week(self, week: Date) -> float:
         """Get the total for a week for any specified date."""
         return sum(
-            self.values[day.py_date()]
-            for day in iterate_timespan(week, days(1), 7)
+            self.values[day.to_stdlib()]
+            for day in iterate_timespan(week, ItemizedDateDelta(days=1), 7)
         )
 
     def sum_month(self, month: Date) -> float:
         """Get the total for a month for any specified date."""
         return sum(
-            self.values[day.py_date()]
+            self.values[day.to_stdlib()]
             for day in iterate_timespan(
                 month,
-                days(1),
+                ItemizedDateDelta(days=1),
                 monthrange(month.year, month.month)[1],
             )
         )
@@ -742,18 +743,18 @@ class ActivityHeatmap(ScrollView, BaseWidget, can_focus=True):
     @property  # type: ignore[misc]  # NOTE: Tooltip is generated inside.
     def tooltip(self) -> str | None:  # type: ignore[override]
         if (tip_date := self._date_lookup()) is not None:
-            total = int(self.values[tip_date.py_date()])
-            tooltip = f"{tip_date.py_date():%-d %B}\n"
+            total = int(self.values[tip_date.to_stdlib()])
+            tooltip = f"{tip_date.to_stdlib():%-d %B}\n"
             return tooltip + format_seconds(total, include_seconds=False)
 
         if (tip_week := self._week_lookup()) is not None:
             total = int(self.sum_week(tip_week))
-            tooltip = f"{tip_week.py_date():%U week of %Y}\n"
+            tooltip = f"{tip_week.to_stdlib():%U week of %Y}\n"
             return tooltip + format_seconds(total, include_seconds=False)
 
         if (tip_month := self._month_lookup()) is not None:
             total = int(self.sum_month(tip_month))
-            tooltip = f"{tip_month.py_date():%B %Y}\n"
+            tooltip = f"{tip_month.to_stdlib():%B %Y}\n"
             return tooltip + format_seconds(total, include_seconds=False)
 
         return None
@@ -820,7 +821,7 @@ class HeatmapManager(BaseWidget):
     """Default CSS for the `HeatmapManager`."""
 
     year = var[int](
-        lambda: Date.today_in_system_tz().year, init=False, bindings=True
+        lambda: Date.today(SYSTEM_TZ).year, init=False, bindings=True
     )
     """Current year that the widget is set to. Max is 9999 and minimum 1"""
 
@@ -891,7 +892,7 @@ class HeatmapManager(BaseWidget):
             elif button.id in {"next-year", "next-year-5"}:
                 button.disabled = year >= 9998
             elif button.id == "today-button":
-                button.disabled = year == Date.today_in_system_tz().year
+                button.disabled = year == Date.today(SYSTEM_TZ).year
         self.post_message(self.YearChanged(self, year))
 
     def _on_descendant_focus(self) -> None:
@@ -922,7 +923,7 @@ class HeatmapManager(BaseWidget):
         elif message.button.id == "next-year-5":
             self.year += 5
         elif message.button.id == "today-button":
-            self.year = Date.today_in_system_tz().year
+            self.year = Date.today(SYSTEM_TZ).year
 
         with self.year_input.prevent(Input.Changed):
             self.year_input.value = str(self.year)

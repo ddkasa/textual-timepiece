@@ -132,7 +132,7 @@ def get_scope(scope: DateScope, period: Date) -> Scope:
 
 
 def add_time(time: DateTime, delta: TimeDelta) -> Time:
-    value = time_to_seconds(time) + int(delta.in_seconds())
+    value = time_to_seconds(time) + int(delta.total("seconds"))
     if value <= 0:
         return Time()
     return Time.parse_iso(format_seconds(min(value, 86399)))

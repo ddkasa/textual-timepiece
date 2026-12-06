@@ -19,6 +19,7 @@ from textual.containers import Vertical
 from textual.reactive import var
 from textual.widgets import Button
 from textual.widgets import Static
+from whenever import SYSTEM_TZ
 from whenever import Date
 from whenever import ItemizedDateDelta
 from whenever import PlainDateTime
@@ -97,12 +98,12 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
 
         ```python
             def compose(self) -> ComposeResult:
-                yield DateRangePicker(Date.today_in_system_tz()).disable_end()
+                yield DateRangePicker(Date.today(SYSTEM_TZ)).disable_end()
 
             def action_stop(self) -> None:
                 pick = self.query_one(DateRangePicker)
                 pick.disable_end(disable=False)
-                pick.end_date = Date.today_in_system_tz()
+                pick.end_date = Date.today(SYSTEM_TZ)
         ```
     """
 
@@ -209,8 +210,8 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
             with self.prevent(self.Changed):
                 self.end_date = date + self._date_range
 
-        self.query_one("#target-default-start").disabled = (
-            date == Date.today_in_system_tz()
+        self.query_one("#target-default-start").disabled = date == Date.today(
+            SYSTEM_TZ
         )
         self.post_message(self.Changed(self, date, self.end_date))
 
@@ -219,8 +220,8 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
             with self.prevent(self.Changed):
                 self.start_date = date - self._date_range
 
-        self.query_one("#target-default-end").disabled = (
-            date == Date.today_in_system_tz()
+        self.query_one("#target-default-end").disabled = date == Date.today(
+            SYSTEM_TZ
         )
         self.post_message(self.Changed(self, self.start_date, date))
 
@@ -254,7 +255,7 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
     ) -> None:
         if message:
             message.stop()
-        new_date = Date.today_in_system_tz()
+        new_date = Date.today(SYSTEM_TZ)
         if not self.end_date or new_date <= self.end_date:
             self.start_date = new_date
         else:
@@ -267,7 +268,7 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
     ) -> None:
         if message:
             message.stop()
-        new_date = Date.today_in_system_tz()
+        new_date = Date.today(SYSTEM_TZ)
         if not self.start_date or (new_date) >= self.start_date:
             self.end_date = new_date
         else:
@@ -282,7 +283,10 @@ class DateRangePicker(AbstractPicker[DateRangeOverlay]):
             and self.start_date
             and cast("LockButton", message.control).locked
         ):
-            self._date_range = self.end_date - self.start_date
+            self._date_range = self.end_date.since(
+                self.start_date,
+                in_units=("days",),
+            )
         else:
             self._date_range = None
             cast("LockButton", message.control).locked = False
@@ -378,17 +382,17 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
     Examples:
         ```python
             def compose(self) -> ComposeResult:
-                now = ZonedDateTime.now_in_system_tz().to_plain()
+                now = ZonedDateTime.now(SYSTEM_TZ).to_plain()
                 yield DateTimeRangePicker(now, time_range=TimeDelta(hours=5))
         ```
 
         ```python
             def compose(self) -> ComposeResult:
-                yield DateTimeRangePicker(ZonedDateTime.now_in_system_tz().to_plain())
+                yield DateTimeRangePicker(ZonedDateTime.now(SYSTEM_TZ).to_plain())
 
             def action_stop(self) -> None:
                 pick = self.query_one(DateTimeRangePicker)
-                pick.end_dt = ZonedDateTime.now_in_system_tz().to_plain()
+                pick.end_dt = ZonedDateTime.now(SYSTEM_TZ).to_plain()
         ```
     """  # noqa: E501
 
@@ -517,8 +521,8 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
         if new and self._time_range:
             with self.prevent(self.Changed):
                 self.end_dt = new.add(
-                    seconds=self._time_range.in_seconds(),
-                    ignore_dst=True,
+                    seconds=self._time_range.total("seconds"),
+                    naive_arithmetic_ok=True,
                 )
         self.post_message(self.Changed(self, new, self.end_dt))
 
@@ -526,8 +530,8 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
         if new and self._time_range:
             with self.prevent(self.Changed):
                 self.start_dt = new.subtract(
-                    seconds=self._time_range.in_seconds(),
-                    ignore_dst=True,
+                    seconds=self._time_range.total("seconds"),
+                    naive_arithmetic_ok=True,
                 )
         self.post_message(self.Changed(self, self.start_dt, new))
 
@@ -541,7 +545,8 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
             and self.start_dt
         ):
             self._time_range = self.end_dt.difference(
-                self.start_dt, ignore_dst=True
+                self.start_dt,
+                naive_arithmetic_ok=True,
             )
         else:
             self._time_range = None
@@ -598,11 +603,17 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
         if message.widget.id == "start-time-select":
             if self.start_dt is None:
                 return
-            self.start_dt = self.start_dt.add(message.delta, ignore_dst=True)
+            self.start_dt = self.start_dt.add(
+                message.delta,
+            )
         elif self.end_dt:
-            self.end_dt = self.end_dt.add(message.delta, ignore_dst=True)
+            self.end_dt = self.end_dt.add(
+                message.delta,
+            )
         elif self.start_dt:
-            self.end_dt = self.start_dt.add(message.delta, ignore_dst=True)
+            self.end_dt = self.start_dt.add(
+                message.delta,
+            )
 
     @on(DateTimeInput.Updated, "#start-dt-input")
     def _start_dt_input_changed(
@@ -640,7 +651,7 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
     ) -> None:
         if message:
             message.stop()
-        self.start_dt = ZonedDateTime.now_in_system_tz().to_plain()
+        self.start_dt = ZonedDateTime.now(SYSTEM_TZ).to_plain()
 
     @on(Button.Pressed, "#target-default-end")
     def _action_target_default_end(
@@ -649,7 +660,7 @@ class DateTimeRangePicker(AbstractPicker[DateTimeRangeOverlay]):
     ) -> None:
         if message:
             message.stop()
-        now = ZonedDateTime.now_in_system_tz().to_plain()
+        now = ZonedDateTime.now(SYSTEM_TZ).to_plain()
         if not self.start_dt or now >= self.start_dt:
             self.end_dt = now
         else:
@@ -702,7 +713,10 @@ class DateTimeDurationPicker(DateTimeRangePicker):
     def _compute_duration(self) -> TimeDelta:
         if self.start_dt is None or self.end_dt is None:
             return TimeDelta()
-        return self.end_dt.difference(self.start_dt, ignore_dst=True)
+        return self.end_dt.difference(
+            self.start_dt,
+            naive_arithmetic_ok=True,
+        )
 
     @on(DurationInput.Updated)
     def _new_duration(self, message: DurationInput.Updated) -> None:
@@ -712,13 +726,13 @@ class DateTimeDurationPicker(DateTimeRangePicker):
                 self.end_dt = None
             elif self.start_dt:
                 self.end_dt = self.start_dt.add(
-                    seconds=message.duration.in_seconds(),
-                    ignore_dst=True,
+                    seconds=message.duration.total("seconds"),
+                    naive_arithmetic_ok=True,
                 )
             elif self.end_dt:
                 self.start_dt = self.end_dt.subtract(
-                    seconds=message.duration.in_seconds(),
-                    ignore_dst=True,
+                    seconds=message.duration.total("seconds"),
+                    naive_arithmetic_ok=True,
                 )
 
     @on(Button.Pressed, "#lock-button")

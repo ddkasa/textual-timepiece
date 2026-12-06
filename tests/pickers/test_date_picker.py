@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+from typing import TYPE_CHECKING
 
 import pytest
-from textual.pilot import Pilot
 from whenever import Date
 from whenever import ItemizedDateDelta
 
 from textual_timepiece.pickers import DatePicker
 from textual_timepiece.pickers import DateSelect
+
+if TYPE_CHECKING:
+    from textual.pilot import Pilot
 
 
 @pytest.fixture
