@@ -74,7 +74,7 @@ build-backend = "hatchling.build"
 textual-timepiece = "textual_timepiece._demo:main"
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 output-format = "full"
 line-length = 79
 fix = true
