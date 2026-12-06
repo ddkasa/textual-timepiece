@@ -139,7 +139,6 @@ warn_return_any = true
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["tests/*", 'noxfile.py']
 strict = false
 ignore_errors = true
 check_untyped_defs = false
