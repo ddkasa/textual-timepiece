@@ -129,16 +129,13 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
         self.post_message(self.Updated(self, self.datetime))
 
     def _watch_value(self, value: str) -> None:
-        print(value)
         if (dt := self.convert()) is not None:
-            print(dt, "dt")
             self.datetime = dt
 
     def convert(self) -> PlainDateTime | None:
         try:
             return PlainDateTime(datetime.strptime(self.value, self.FORMAT))
-        except ValueError as err:
-            print(err)
+        except ValueError:
             return None
 
     def action_adjust_time(self, offset: int) -> None:
