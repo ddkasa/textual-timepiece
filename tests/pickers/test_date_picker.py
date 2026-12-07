@@ -1,12 +1,17 @@
+from __future__ import annotations
+
 import asyncio
+from typing import TYPE_CHECKING
 
 import pytest
-from textual.pilot import Pilot
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 
 from textual_timepiece.pickers import DatePicker
 from textual_timepiece.pickers import DateSelect
+
+if TYPE_CHECKING:
+    from textual.pilot import Pilot
 
 
 @pytest.fixture
@@ -50,7 +55,7 @@ def test_mini_date_dialog(date_app, snap_compare, freeze_time):
 @pytest.mark.snapshot
 def test_date_dialog_range(create_app, snap_compare, freeze_time):
     date_app = create_app(
-        DatePicker(freeze_time, date_range=DateDelta(weeks=2))
+        DatePicker(freeze_time, date_range=ItemizedDateDelta(weeks=2))
     )
 
     async def run_before(pilot: Pilot):
@@ -118,7 +123,7 @@ async def test_date_range(date_app, freeze_time) -> None:
         date_app.widget.query_one("#target-default").focus()
         select = date_app.widget.overlay.date_select
         await pilot.press("enter")
-        select.date_range = DateDelta(days=5)
+        select.date_range = ItemizedDateDelta(days=5)
         assert date_app.widget.date == freeze_time
         assert select.end_date == Date(2025, 2, 11)
 
@@ -128,7 +133,7 @@ async def test_date_dialog_hotkeys(date_app, freeze_time):
     async with date_app.run_test() as pilot:
         date_app.widget.query_one("#target-default").focus()
         select = date_app.widget.overlay.date_select
-        select.date_range = DateDelta(days=5)
+        select.date_range = ItemizedDateDelta(days=5)
 
         # NOTE: Test Default
         await pilot.press("ctrl+t")

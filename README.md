@@ -104,9 +104,11 @@ from textual.app import App, ComposeResult
 from textual_timepiece.pickers import DatePicker
 from whenever import Date
 
+
 class DatePickerApp(App[None]):
     def compose(self) -> ComposeResult:
         yield DatePicker(Date(2025, 3, 4))
+
 
 if __name__ == "__main__":
     DatePickerApp().run()
