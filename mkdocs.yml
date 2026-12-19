@@ -64,6 +64,7 @@ plugins:
       default_handler: python
       handlers:
         python:
+          load_external_modules: true
           options:
             docstring_section_style: spacy
             members_order: source
@@ -80,7 +81,6 @@ plugins:
             separate_signature: true
             summary: true
             line_length: 79
-            load_external_modules: true
             group_by_category: true
             filters:
               - "!^_"
