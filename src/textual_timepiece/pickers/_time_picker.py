@@ -371,6 +371,10 @@ class DurationInput(AbstractInput[TimeDelta]):
         super()._watch_value(value)
 
     def convert(self) -> TimeDelta | None:
+        # NOTE: Partial values such as "01:30:4" would convert, so only
+        # convert once the value fills the whole template.
+        if len(self.value) != len(self.PATTERN):
+            return None
         try:
             hours, minutes, seconds = tuple(map(int, self.value.split(":")))
         except ValueError:
@@ -562,6 +566,22 @@ class TimeInput(AbstractInput[Time]):
         if text not in digits:
             self.cursor_position += 1
             return
+
+        # NOTE: Hours must stay within 00-23, otherwise the value never
+        # expands to HH:MM:SS and the next digit indexes past its end.
+        if self.cursor_position == 0 and text not in "012":
+            return
+
+        if (
+            self.cursor_position == 1
+            and self.value[0] == "2"
+            and text not in "0123"
+        ):
+            return
+
+        # NOTE: Step over the separator so the digit is not dropped.
+        if self.cursor_position in {2, 5}:
+            self.cursor_position += 1
 
         if self.cursor_position == 0:
             self.value = text + self.value[1:]

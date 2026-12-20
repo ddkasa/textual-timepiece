@@ -7,6 +7,7 @@ import pytest
 from whenever import Date
 from whenever import ItemizedDateDelta
 
+from textual_timepiece.pickers import DateInput
 from textual_timepiece.pickers import DatePicker
 from textual_timepiece.pickers import DateSelect
 
@@ -157,3 +158,42 @@ async def test_date_dialog_edge_cases(date_app, freeze_time):
         select.post_message(DateSelect.StartChanged(select, Date.MAX))
         await pilot.pause()
         assert date_app.widget.date == Date.MAX
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        ("20260226", Date(2026, 2, 26)),
+        ("20261130", Date(2026, 11, 30)),
+        ("20260301", Date(2026, 3, 1)),
+        ("20260915", Date(2026, 9, 15)),
+        ("20261231", Date(2026, 12, 31)),
+    ],
+)
+async def test_typed_date(date_app, keys, expected):
+    async with date_app.run_test() as pilot:
+        date_input = date_app.widget.query_one(DateInput)
+        date_input.focus()
+        await pilot.press(*keys)
+        await pilot.pause()
+        assert date_input.value == str(expected)
+        assert date_app.widget.date == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        # NOTE: Month 00, day 4x and day 32 are rejected.
+        ("20260014321", Date(2026, 1, 31)),
+        # NOTE: Month 13 and day 00 are rejected.
+        ("2026132009", Date(2026, 12, 9)),
+    ],
+)
+async def test_typed_date_filter(date_app, keys, expected):
+    async with date_app.run_test() as pilot:
+        date_app.widget.query_one(DateInput).focus()
+        await pilot.press(*keys)
+        await pilot.pause()
+        assert date_app.widget.date == expected
