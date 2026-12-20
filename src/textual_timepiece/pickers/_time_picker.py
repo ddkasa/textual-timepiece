@@ -446,14 +446,10 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
         yield DurationOverlay().data_bind(show=DurationPicker.expanded)
 
     def _on_mount(self, event: Mount) -> None:
-        self.query_exactly_one("#target-default", Button).disabled = (
-            self.duration is None or self.duration.total("seconds") == 0
-        )
+        self._check_default(self.duration)
 
-    def _watch_duration(self, delta: TimeDelta) -> None:
-        self.query_exactly_one("#target-default", Button).disabled = (
-            delta is None or delta.total("seconds") == 0
-        )
+    def _watch_duration(self, delta: TimeDelta | None) -> None:
+        self._check_default(delta)
         self.post_message(self.Changed(self, delta))
 
     @on(DurationSelect.Rounded)
@@ -489,6 +485,11 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
     def to_default(self) -> None:
         """Reset the duration to 00:00:00."""
         self.duration = TimeDelta()
+
+    def _check_default(self, delta: TimeDelta | None) -> None:
+        self.query_exactly_one("#target-default").disabled = (
+            delta is not None and delta.total("seconds") == 0
+        )
 
 
 class TimeValidator(Validator):
