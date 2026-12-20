@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from whenever import Time
 from whenever import TimeDelta
@@ -43,7 +45,7 @@ async def test_duration_dialog_messages(duration_app, freeze_time):
     async with duration_app.run_test() as pilot:
         duration_app.action_focus_next()
         await pilot.press("shift+enter", "tab", "enter", "tab", "enter")
-        assert duration_app.widget.duration.in_minutes() == 60
+        assert duration_app.widget.duration.total("minutes") == 60
 
 
 @pytest.mark.unit
@@ -52,10 +54,10 @@ async def test_duration_pick_spinbox(duration_app, freeze_time):
         duration_app.widget.query_one("#target-default").press()
 
         await pilot.press("up", "up")
-        assert duration_app.widget.duration.in_seconds() == 1
+        assert duration_app.widget.duration.total("seconds") == 2
 
         await pilot.press("left", "left", "left", "up")
-        assert duration_app.widget.duration.in_seconds() == 61
+        assert duration_app.widget.duration.total("seconds") == 62
 
         await pilot.press("left", "left", "down")
         assert duration_app.widget.duration == TimeDelta()
@@ -107,3 +109,12 @@ async def test_time_pick_spinbox(time_app, freeze_time):
 
         await pilot.press("right", "right", "down")
         assert time_app.widget.time == Time(second=59)
+
+
+@pytest.mark.unit
+async def test_time_pick_default(time_app, freeze_time):
+    async with time_app.run_test() as pilot:
+        assert time_app.widget.input_widget.value == ""
+        time_app.widget.query_one("#target-default").press()
+        await pilot.pause()
+        assert time_app.widget.input_widget.value == "00:00:00"

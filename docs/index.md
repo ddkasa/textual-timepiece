@@ -141,11 +141,11 @@ poetry add textual-timepiece
 ```py
 from textual.app import App, ComposeResult
 from textual_timepiece.pickers import DatePicker
-from whenever import Date
+from whenever import Date, SYSTEM_TZ
 
 class DatePickerApp(App[None]):
     def compose(self) -> ComposeResult:
-        yield DatePicker(Date.today_in_system_tz())
+        yield DatePicker(Date.today(SYSTEM_TZ))
 
 if __name__ == "__main__":
     DatePickerApp().run()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime
 from functools import cached_property
 from typing import TYPE_CHECKING
 from typing import ClassVar
@@ -9,6 +10,7 @@ from textual.containers import Horizontal
 from textual.containers import Vertical
 from textual.reactive import var
 from textual.widgets import Input
+from whenever import SYSTEM_TZ
 from whenever import Date
 from whenever import PlainDateTime
 from whenever import Time
@@ -120,7 +122,7 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
     def watch_datetime(self, value: PlainDateTime | None) -> None:
         with self.prevent(Input.Changed):
             if value:
-                self.value = value.py_datetime().strftime(self.FORMAT)
+                self.value = value.to_stdlib().strftime(self.FORMAT)
             else:
                 self.value = ""
 
@@ -132,7 +134,7 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
 
     def convert(self) -> PlainDateTime | None:
         try:
-            return PlainDateTime.parse_strptime(self.value, format=self.FORMAT)
+            return PlainDateTime(datetime.strptime(self.value, self.FORMAT))
         except ValueError:
             return None
 
@@ -140,36 +142,30 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
         """Adjust date with an offset depending on the text cursor position."""
         try:
             if self.datetime is None:
-                self.datetime = ZonedDateTime.now_in_system_tz().to_plain()
+                self.datetime = ZonedDateTime.now(SYSTEM_TZ).to_plain()
             elif self.cursor_position < 4:
                 self.datetime = self.datetime.add(
-                    years=offset,
-                    ignore_dst=True,
+                    years=offset, naive_arithmetic_ok=True
                 )
             elif 5 <= self.cursor_position < 7:
                 self.datetime = self.datetime.add(
-                    months=offset,
-                    ignore_dst=True,
+                    months=offset, naive_arithmetic_ok=True
                 )
             elif 8 <= self.cursor_position < 10:
                 self.datetime = self.datetime.add(
-                    days=offset,
-                    ignore_dst=True,
+                    days=offset, naive_arithmetic_ok=True
                 )
             elif 11 <= self.cursor_position < 13:
                 self.datetime = self.datetime.add(
-                    hours=offset,
-                    ignore_dst=True,
+                    hours=offset, naive_arithmetic_ok=True
                 )
             elif 14 <= self.cursor_position < 16:
                 self.datetime = self.datetime.add(
-                    minutes=offset,
-                    ignore_dst=True,
+                    minutes=offset, naive_arithmetic_ok=True
                 )
             else:
                 self.datetime = self.datetime.add(
-                    seconds=offset,
-                    ignore_dst=True,
+                    seconds=offset, naive_arithmetic_ok=True
                 )
         except ValueError as err:
             self.log.debug(err)
@@ -304,16 +300,18 @@ class DateTimePicker(
     def _adjust_time(self, message: DurationSelect.Adjusted) -> None:
         message.stop()
         if self.datetime:
-            self.datetime = self.datetime.add(message.delta, ignore_dst=True)
+            self.datetime = self.datetime.add(
+                message.delta,
+            )
         else:
-            self.datetime = ZonedDateTime.now_in_system_tz().to_plain()
+            self.datetime = ZonedDateTime.now(SYSTEM_TZ).to_plain()
 
     @on(TimeSelect.Selected)
     def _set_time(self, message: TimeSelect.Selected) -> None:
         message.stop()
         if self.datetime is None:
             self.datetime = (
-                ZonedDateTime.now_in_system_tz()
+                ZonedDateTime.now(SYSTEM_TZ)
                 .to_plain()
                 .replace_time(message.target)
             )
@@ -328,5 +326,5 @@ class DateTimePicker(
 
     def to_default(self) -> None:
         """Reset the picker datetime to the current time."""
-        self.datetime = ZonedDateTime.now_in_system_tz().to_plain()
+        self.datetime = ZonedDateTime.now(SYSTEM_TZ).to_plain()
         self.overlay.date_select.scope = DateScope.MONTH

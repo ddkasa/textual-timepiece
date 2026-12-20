@@ -1,10 +1,11 @@
+from __future__ import annotations
+
 from functools import partial
 
 import pytest
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 from whenever import Time
 from whenever import TimeDelta
-from whenever import days
 
 from textual_timepiece._extra import LockButton
 from textual_timepiece.pickers import DateRangePicker
@@ -60,20 +61,24 @@ def test_mini_date_range_dialog(
 
 @pytest.mark.unit
 async def test_date_range_lock(create_app, freeze_time):
-    date_range_app = create_app(DateRangePicker(date_range=DateDelta(days=5)))
+    date_range_app = create_app(
+        DateRangePicker(date_range=ItemizedDateDelta(days=5))
+    )
 
     async with date_range_app.run_test() as pilot:
         date_range_app.action_focus_next()
         date_range_app.widget.query_one("#target-default-start").press()
         await pilot.pause()
-        assert date_range_app.widget.end_date == freeze_time + DateDelta(
-            days=5
+        assert (
+            date_range_app.widget.end_date
+            == freeze_time + ItemizedDateDelta(days=5)
         )
 
-        date_range_app.widget.end_date += days(5)
+        date_range_app.widget.end_date += ItemizedDateDelta(days=5)
         await pilot.pause()
-        assert date_range_app.widget.start_date == freeze_time + DateDelta(
-            days=5
+        assert (
+            date_range_app.widget.start_date
+            == freeze_time + ItemizedDateDelta(days=5)
         )
 
 
@@ -172,7 +177,7 @@ async def test_dt_dur_range_lock(create_app, freeze_time):
         await pilot.pause()
         assert (
             datetime_dur_range_app.widget.end_date
-            == freeze_time + DateDelta(days=2)
+            == freeze_time + ItemizedDateDelta(days=2)
         )
 
 
@@ -227,15 +232,18 @@ async def test_datetime_range_lock(datetime_range_app, freeze_time):
         assert button.locked is False
 
         datetime_range_app.widget.end_dt = freeze_time.at(Time()).add(
-            days=5, ignore_dst=True
+            days=5,
         )
 
         button.press()
         assert button.locked
         await pilot.pause()
         datetime_range_app.widget.end_dt = (
-            datetime_range_app.widget.end_dt.add(days=5)
+            datetime_range_app.widget.end_dt.add(
+                days=5,
+                naive_arithmetic_ok=True,
+            )
         )
         assert datetime_range_app.widget.start_dt.date() == freeze_time.add(
-            days=5
+            days=5,
         )

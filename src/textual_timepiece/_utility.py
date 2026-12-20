@@ -14,7 +14,7 @@ from typing import TypeAlias
 from typing import TypeVar
 
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 from whenever import Time
 from whenever import TimeDelta
 
@@ -132,7 +132,7 @@ def get_scope(scope: DateScope, period: Date) -> Scope:
 
 
 def add_time(time: DateTime, delta: TimeDelta) -> Time:
-    value = time_to_seconds(time) + int(delta.in_seconds())
+    value = time_to_seconds(time) + int(delta.total("seconds"))
     if value <= 0:
         return Time()
     return Time.parse_iso(format_seconds(min(value, 86399)))
@@ -145,7 +145,7 @@ def round_time(time: DateTime, multiple: int) -> Time:
 
 def iterate_timespan(
     start: Date,
-    increment: DateDelta,
+    increment: ItemizedDateDelta,
     total: int,
 ) -> Iterator[Date]:
     for _ in range(total):

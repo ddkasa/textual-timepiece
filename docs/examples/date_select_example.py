@@ -2,13 +2,13 @@ from textual.app import App, ComposeResult
 from textual import on
 from textual.widgets import Label
 from textual_timepiece.pickers import DatePicker, DateSelect
-from whenever import Date, days
+from whenever import Date, SYSTEM_TZ, ItemizedDateDelta
 
 
 class DateSelectApp(App[None]):
 
     def compose(self) -> ComposeResult:
-        yield DateSelect(Date.today_in_system_tz(), date_range=days(3))
+        yield DateSelect(Date.today(SYSTEM_TZ), date_range=ItemizedDateDelta(days=3))
         yield Label(variant="accent")
     
     @on(DateSelect.StartChanged)

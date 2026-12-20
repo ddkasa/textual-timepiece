@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from textual.app import App
 from textual.css.query import NoMatches

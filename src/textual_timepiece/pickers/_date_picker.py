@@ -26,8 +26,9 @@ from textual.reactive import var
 from textual.strip import Strip
 from textual.widgets import Button
 from textual.widgets import Input
+from whenever import SYSTEM_TZ
 from whenever import Date
-from whenever import DateDelta
+from whenever import ItemizedDateDelta
 
 from textual_timepiece._extra import BaseMessage
 from textual_timepiece._extra import TargetButton
@@ -231,7 +232,7 @@ class DateSelect(BaseOverlayWidget):
     date = reactive[Date | None](None, init=False)
     """Start date. Bound to base dialog if using with a prebuilt picker."""
 
-    date_range = var[DateDelta | None](None, init=False)
+    date_range = var[ItemizedDateDelta | None](None, init=False)
     """Constant date range in between the start and end dates."""
 
     end_date = reactive[Date | None](None, init=False)
@@ -243,7 +244,7 @@ class DateSelect(BaseOverlayWidget):
     scope = var[DateScope](DateScope.MONTH)
     """Scope of the current date picker view."""
 
-    loc = reactive[Date](Date.today_in_system_tz, init=False)
+    loc = reactive[Date](Date.today(SYSTEM_TZ), init=False)
     """Current location of the date picker for navigation."""
 
     data = reactive[DisplayData](list, init=False, layout=True)
@@ -272,7 +273,7 @@ class DateSelect(BaseOverlayWidget):
         is_range: bool = False,
         disabled: bool = False,
         select_on_focus: bool = True,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
     ) -> None:
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
         self._is_range = is_range or bool(end) or bool(date_range)
@@ -299,13 +300,13 @@ class DateSelect(BaseOverlayWidget):
 
     def _validate_date_range(
         self,
-        date_range: DateDelta | None,
-    ) -> DateDelta | None:
+        date_range: ItemizedDateDelta | None,
+    ) -> ItemizedDateDelta | None:
         if date_range is None:
             return None
         return abs(date_range)
 
-    def _watch_date_range(self, new: DateDelta | None) -> None:
+    def _watch_date_range(self, new: ItemizedDateDelta | None) -> None:
         if new is None:
             return
         self._is_range = True
@@ -482,7 +483,7 @@ class DateSelect(BaseOverlayWidget):
 
     def _set_current_scope(self) -> None:
         self.scope = DateScope.MONTH
-        self.loc = self.date or self.end_date or Date.today_in_system_tz()
+        self.loc = self.date or self.end_date or Date.today(SYSTEM_TZ)
 
     def _crement_scope(self, value: int) -> None:
         with suppress(ValueError):  # NOTE: Preventing out of range values.
@@ -761,7 +762,7 @@ class EndDateSelect(DateSelect):
         *,
         disabled: bool = False,
         select_on_focus: bool = True,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
     ) -> None:
         super().__init__(
             start=start,
@@ -811,7 +812,7 @@ class DateOverlay(BaseOverlay):
         id: str | None = None,
         classes: str | None = None,
         *,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
         disabled: bool = False,
     ) -> None:
         super().__init__(name=name, id=id, classes=classes, disabled=disabled)
@@ -906,7 +907,7 @@ class DateInput(AbstractInput[Date]):
         # FIX: probably should prevent date changes
         with self.prevent(Input.Changed):
             self.value = (
-                new.py_date().strftime(self.DATE_FORMAT) if new else ""
+                new.to_stdlib().strftime(self.DATE_FORMAT) if new else ""
             )
         self.post_message(self.Updated(self, new))
 
@@ -918,7 +919,7 @@ class DateInput(AbstractInput[Date]):
         """Adjust date with an offset depending on the text cursor position."""
         try:
             if self.date is None:
-                self.date = Date.today_in_system_tz()
+                self.date = Date.today(SYSTEM_TZ)
             elif self._is_year_pos():
                 self.date = self.date.add(years=offset)
             elif self._is_month_pos():
@@ -942,9 +943,7 @@ class DateInput(AbstractInput[Date]):
     def convert(self) -> Date | None:
         # NOTE: Pydate instead as I want to keep it open to standard formats.
         try:
-            return Date.from_py_date(
-                datetime.strptime(self.value, self.DATE_FORMAT).date()
-            )
+            return Date(datetime.strptime(self.value, self.DATE_FORMAT).date())
         except ValueError:
             return None
 
@@ -990,8 +989,8 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         >>> yield DatePicker(validator=limit_dates)
 
         >>> yield DatePicker(
-        >>>     Date.today_in_system_tz(),
-        >>>     date_range=DateDelta(days=5),
+        >>>     Date.today(SYSTEM_TZ),
+        >>>     date_range=ItemizedDateDelta(days=5),
         >>> )
     """
 
@@ -1022,7 +1021,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         id: str | None = None,
         classes: str | None = None,
         *,
-        date_range: DateDelta | None = None,
+        date_range: ItemizedDateDelta | None = None,
         disabled: bool = False,
         validator: DateValidator | None = None,
         tooltip: str | None = None,
@@ -1048,7 +1047,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
         self, action: str, parameters: tuple[object, ...]
     ) -> bool | None:
         if action == "target_today":
-            return self.date != Date.today_in_system_tz()
+            return self.date != Date.today(SYSTEM_TZ)
         return True
 
     def compose(self) -> ComposeResult:
@@ -1057,7 +1056,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
 
             yield TargetButton(
                 id="target-default",
-                disabled=self.date == Date.today_in_system_tz(),
+                disabled=self.date == Date.today(SYSTEM_TZ),
                 tooltip="Set the date to today.",
             )
             yield self._compose_expand_button()
@@ -1077,7 +1076,7 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
 
     def _watch_date(self, new: Date) -> None:
         self.query_exactly_one("#target-default", Button).disabled = (
-            new == Date.today_in_system_tz()
+            new == Date.today(SYSTEM_TZ)
         )
         self.post_message(self.Changed(self, new))
 
@@ -1094,4 +1093,4 @@ class DatePicker(BasePicker[DateInput, Date, DateOverlay]):
     def to_default(self) -> None:
         """Reset the date to today."""
         self.overlay.date_select.scope = DateScope.MONTH
-        self.date = Date.today_in_system_tz()
+        self.date = Date.today(SYSTEM_TZ)

@@ -20,6 +20,7 @@ from textual.validation import Validator
 from textual.widgets import Button
 from textual.widgets import Input
 from textual.widgets import Rule
+from whenever import SYSTEM_TZ
 from whenever import Time
 from whenever import TimeDelta
 from whenever import ZonedDateTime
@@ -358,7 +359,7 @@ class DurationInput(AbstractInput[TimeDelta]):
     def _watch_duration(self, duration: TimeDelta | None) -> None:
         with self.prevent(Input.Changed), suppress(ValueError):
             if isinstance(duration, TimeDelta):
-                self.value = format_seconds(int(duration.in_seconds()))
+                self.value = format_seconds(int(duration.total("seconds")))
             else:
                 self.value = ""
 
@@ -445,14 +446,10 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
         yield DurationOverlay().data_bind(show=DurationPicker.expanded)
 
     def _on_mount(self, event: Mount) -> None:
-        self.query_exactly_one("#target-default", Button).disabled = (
-            self.duration is None or self.duration.in_seconds() == 0
-        )
+        self._check_default(self.duration)
 
-    def _watch_duration(self, delta: TimeDelta) -> None:
-        self.query_exactly_one("#target-default", Button).disabled = (
-            delta is None or delta.in_seconds() == 0
-        )
+    def _watch_duration(self, delta: TimeDelta | None) -> None:
+        self._check_default(delta)
         self.post_message(self.Changed(self, delta))
 
     @on(DurationSelect.Rounded)
@@ -461,7 +458,8 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
         if self.duration is None:
             return
         seconds = (
-            round(self.duration.in_seconds() / message.value) * message.value
+            round(self.duration.total("seconds") / message.value)
+            * message.value
         )
         self.duration = TimeDelta(seconds=seconds)
 
@@ -487,6 +485,11 @@ class DurationPicker(BasePicker[DurationInput, TimeDelta, DurationOverlay]):
     def to_default(self) -> None:
         """Reset the duration to 00:00:00."""
         self.duration = TimeDelta()
+
+    def _check_default(self, delta: TimeDelta | None) -> None:
+        self.query_exactly_one("#target-default").disabled = (
+            delta is not None and delta.total("seconds") == 0
+        )
 
 
 class TimeValidator(Validator):
@@ -678,4 +681,4 @@ class TimePicker(BasePicker[TimeInput, Time, TimeOverlay]):
 
     def to_default(self) -> None:
         """Reset time to the local current time."""
-        self.time = ZonedDateTime.now_in_system_tz().time()
+        self.time = ZonedDateTime.now(SYSTEM_TZ).time()

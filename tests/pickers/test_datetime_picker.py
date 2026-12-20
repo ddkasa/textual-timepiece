@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pytest
 from whenever import Date
 from whenever import PlainDateTime
@@ -48,6 +50,7 @@ async def test_datetime_dialog_messages(datetime_app, freeze_time):
     async with datetime_app.run_test() as pilot:
         datetime_app.action_focus_next()
         datetime_app.widget.query_one("#target-default").focus()
+        datetime_app.widget.datetime = PlainDateTime(2025, 2, 1)
 
         await pilot.press("shift+enter", "down", "down", "enter")
         assert datetime_app.widget.datetime.date() == Date(2025, 2, 3)

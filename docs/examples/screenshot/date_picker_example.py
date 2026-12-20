@@ -1,12 +1,12 @@
 from textual.app import App, ComposeResult
 from textual_timepiece.pickers import DatePicker
-from whenever import Date
+from whenever import Date, SYSTEM_TZ
 
 
 class DatePickerApp(App[None]):
     
     def compose(self) -> ComposeResult:
-        yield (dp := DatePicker(Date.today_in_system_tz()))
+        yield (dp := DatePicker(Date.today(SYSTEM_TZ)))
         dp.set_reactive(DatePicker.expanded, True)
 
 
