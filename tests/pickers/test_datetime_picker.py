@@ -6,6 +6,7 @@ from whenever import PlainDateTime
 from whenever import Time
 
 from textual_timepiece.pickers import DateSelect
+from textual_timepiece.pickers import DateTimeInput
 from textual_timepiece.pickers import DateTimePicker
 from textual_timepiece.pickers import TimeSelect
 
@@ -127,3 +128,20 @@ async def test_dt_input_edge_cases(datetime_app, freeze_time):
 
         datetime_app.widget.datetime = PlainDateTime.MIN
         await pilot.press("down")
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        ("20260226133045", PlainDateTime(2026, 2, 26, 13, 30, 45)),
+        ("20260915235959", PlainDateTime(2026, 9, 15, 23, 59, 59)),
+        ("20261231000130", PlainDateTime(2026, 12, 31, 0, 1, 30)),
+    ],
+)
+async def test_typed_datetime(datetime_app, keys, expected):
+    async with datetime_app.run_test() as pilot:
+        datetime_app.widget.query_one(DateTimeInput).focus()
+        await pilot.press(*keys)
+        await pilot.pause()
+        assert datetime_app.widget.datetime == expected

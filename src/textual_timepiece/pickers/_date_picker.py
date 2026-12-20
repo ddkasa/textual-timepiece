@@ -941,6 +941,10 @@ class DateInput(AbstractInput[Date]):
         return self.cursor_position >= 8
 
     def convert(self) -> Date | None:
+        # NOTE: strptime accepts partial values such as "2026-02-2", so only
+        # convert once the value fills the whole template.
+        if len(self.value) != len(self.PATTERN):
+            return None
         # NOTE: Pydate instead as I want to keep it open to standard formats.
         try:
             return Date(datetime.strptime(self.value, self.DATE_FORMAT).date())
@@ -952,16 +956,19 @@ class DateInput(AbstractInput[Date]):
             return
 
         # Extra Date Filtering
-        if self.cursor_position == 6 and text not in "012":
+        # NOTE: The template already limits the month tens (5) to 0-1.
+        if self.cursor_position == 6 and (
+            (self.value[5] == "0" and text == "0")
+            or (self.value[5] == "1" and text not in "012")
+        ):
             return
 
-        if self.cursor_position == 5 and text not in "0123":
+        if self.cursor_position == 8 and text not in "0123":
             return
 
-        if (
-            self.cursor_position == 6
-            and self.value[5] == "3"
-            and text not in "01"
+        if self.cursor_position == 9 and (
+            (self.value[8] == "0" and text == "0")
+            or (self.value[8] == "3" and text not in "01")
         ):
             return
 

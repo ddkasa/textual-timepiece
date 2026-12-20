@@ -133,6 +133,10 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
             self.datetime = dt
 
     def convert(self) -> PlainDateTime | None:
+        # NOTE: strptime accepts partial values such as "... 13:30:4", so only
+        # convert once the value fills the whole template.
+        if len(self.value) != len(self.PATTERN):
+            return None
         try:
             return PlainDateTime(datetime.strptime(self.value, self.FORMAT))
         except ValueError:
@@ -177,16 +181,19 @@ class DateTimeInput(AbstractInput[PlainDateTime]):
             return
 
         # Extra Date Filtering
-        if self.cursor_position == 6 and text not in "012":
+        # NOTE: The template already limits the month tens (5) to 0-1.
+        if self.cursor_position == 6 and (
+            (self.value[5] == "0" and text == "0")
+            or (self.value[5] == "1" and text not in "012")
+        ):
             return
 
-        if self.cursor_position == 5 and text not in "0123":
+        if self.cursor_position == 8 and text not in "0123":
             return
 
-        if (
-            self.cursor_position == 6
-            and self.value[5] == "3"
-            and text not in "01"
+        if self.cursor_position == 9 and (
+            (self.value[8] == "0" and text == "0")
+            or (self.value[8] == "3" and text not in "01")
         ):
             return
 

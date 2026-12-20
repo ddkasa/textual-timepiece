@@ -4,7 +4,9 @@ import pytest
 from whenever import Time
 from whenever import TimeDelta
 
+from textual_timepiece.pickers import DurationInput
 from textual_timepiece.pickers import DurationPicker
+from textual_timepiece.pickers import TimeInput
 from textual_timepiece.pickers import TimePicker
 from textual_timepiece.pickers import TimeSelect
 
@@ -118,3 +120,40 @@ async def test_time_pick_default(time_app, freeze_time):
         time_app.widget.query_one("#target-default").press()
         await pilot.pause()
         assert time_app.widget.input_widget.value == "00:00:00"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        ("013045", TimeDelta(hours=1, minutes=30, seconds=45)),
+        ("000130", TimeDelta(minutes=1, seconds=30)),
+        ("993059", TimeDelta(hours=99, minutes=30, seconds=59)),
+    ],
+)
+async def test_typed_duration(duration_app, keys, expected):
+    async with duration_app.run_test() as pilot:
+        duration_app.widget.query_one(DurationInput).focus()
+        await pilot.press(*keys)
+        await pilot.pause()
+        assert duration_app.widget.duration == expected
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("keys", "expected"),
+    [
+        ("133045", Time(13, 30, 45)),
+        ("235959", Time(23, 59, 59)),
+        ("091507", Time(9, 15, 7)),
+        # NOTE: Hours 9x, 5x and 24 are rejected.
+        ("95091507", Time(9, 15, 7)),
+        ("2430000", Time(23, 0, 0)),
+    ],
+)
+async def test_typed_time(time_app, keys, expected):
+    async with time_app.run_test() as pilot:
+        time_app.widget.query_one(TimeInput).focus()
+        await pilot.press(*keys)
+        await pilot.pause()
+        assert time_app.widget.time == expected
