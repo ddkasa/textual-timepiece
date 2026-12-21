@@ -1,4 +1,5 @@
 [tools]
+git-cliff = "latest"
 uv = "latest"
 
 [settings]
